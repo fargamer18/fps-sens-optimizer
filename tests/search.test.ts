@@ -161,3 +161,27 @@ describe('adaptive search', () => {
     expect(s.report.validation).not.toBeNull();
   });
 });
+
+describe('rematch pooling', () => {
+  it('pools a rematch with the first session as independent rounds', async () => {
+    const { decideValidation } = await import('../src/search/experiment');
+    const a = runSimSession({ ...DEFAULT_CONFIG, mode: 'rematch', rematchRatio: 1.25 }, peakedPlayer(Math.log(1.25), 0.8, 0.3, 0.05), 501);
+    const b = runSimSession({ ...DEFAULT_CONFIG, mode: 'rematch', rematchRatio: 1.25 }, peakedPlayer(Math.log(1.25), 0.8, 0.3, 0.05), 502);
+    const ua = a.exp.validationUnits(), ub = b.exp.validationUnits().map((u) => ({ ...u, k: u.k + 1000 }));
+    const pooled = decideValidation([...ua, ...ub], a.report.frozen!.ratio, a.report.frozen!.sens, DEFAULT_CONFIG);
+    expect(pooled.n).toBe([...ua, ...ub].filter((u) => u.ratio !== 1).length);
+    expect(pooled.n).toBe(48);
+    expect(pooled.roundPct.length).toBe(6);
+    // Twice the evidence should usually give a narrower interval (not always: day two can be noisier).
+    let narrower = 0;
+    for (let i = 0; i < 20; i++) {
+      const m = peakedPlayer(Math.log(1.25), 0.8, 0.3, 0.05);
+      const x = runSimSession({ ...DEFAULT_CONFIG, mode: 'rematch', rematchRatio: 1.25 }, m, 600 + 2 * i);
+      const y = runSimSession({ ...DEFAULT_CONFIG, mode: 'rematch', rematchRatio: 1.25 }, m, 601 + 2 * i);
+      const pu = decideValidation([...x.exp.validationUnits(), ...y.exp.validationUnits().map((u) => ({ ...u, k: u.k + 1000 }))], x.report.frozen!.ratio, x.report.frozen!.sens, DEFAULT_CONFIG);
+      const w = (v: { ciLowPct: number; ciHighPct: number }) => Math.log(1 + v.ciHighPct / 100) - Math.log(1 + v.ciLowPct / 100);
+      if (w(pu) < w(x.report.validation!)) narrower++;
+    }
+    expect(narrower).toBeGreaterThanOrEqual(16);
+  });
+});

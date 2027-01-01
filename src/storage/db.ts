@@ -2,7 +2,7 @@
 // player exports a JSON file.
 
 import type { CalibrationResult, Setup } from '../calibration/calibration';
-import type { BlockRecord, ExperimentConfig, Report } from '../search/experiment';
+import type { BlockRecord, ExperimentConfig, Report, ValidationResult } from '../search/experiment';
 
 export const APP_VERSION = '0.1.0';
 
@@ -26,6 +26,8 @@ export interface SessionRecord {
   interruptions: Interruption[];
   status: 'running' | 'complete';
   report?: Report;
+  /** Rematch only: this rematch's blind check pooled with the parent session's. */
+  pooled?: ValidationResult;
   env: { userAgent: string; rawInput: boolean; screen: string; devicePixelRatio: number };
 }
 

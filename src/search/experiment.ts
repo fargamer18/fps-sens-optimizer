@@ -54,7 +54,7 @@ export const DEFAULT_CONFIG: ExperimentConfig = {
   compromiseMinDistinct: Math.log(1.03),
   validationRounds: 3,
   minImprovement: Math.log(1.03),
-  ciLevel: 0.9,
+  ciLevel: 0.95,
   mode: 'full',
   practice: true,
 };
